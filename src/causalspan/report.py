@@ -84,6 +84,63 @@ def compare_counts(before: dict, after: dict) -> dict:
     return {"delta": {key: after[key] - before[key] for key in _COUNT_FIELDS}}
 
 
+_MAX_GATE_LIMIT = 2**63 - 1
+_GATE_METRICS = ("total_tokens", "errors", "retries")
+
+
+def gate_counts(
+    before: dict,
+    after: dict,
+    *,
+    max_token_increase: int | None = None,
+    max_error_increase: int | None = None,
+    max_retry_increase: int | None = None,
+    require_no_drops: bool = False,
+) -> dict:
+    """Apply explicit offline gates to counts-only reports, not underlying runs."""
+    limits = {
+        metric: value
+        for metric, value in zip(
+            _GATE_METRICS, (max_token_increase, max_error_increase, max_retry_increase), strict=True
+        )
+        if value is not None
+    }
+    if not limits and not require_no_drops:
+        raise ValueError("at least one counts gate is required")
+    if any(
+        type(value) is not int or not 0 <= value <= _MAX_GATE_LIMIT for value in limits.values()
+    ):
+        raise ValueError("invalid counts gate limit")
+
+    delta = compare_counts(before, after)["delta"]
+    for report in (before, after):
+        if (
+            report["spans"] < 1
+            or report["errors"] > report["spans"]
+            or report["model_spans_missing_usage"] > report["spans"]
+        ):
+            raise ValueError("inconsistent counts-only report")
+
+    failures = [
+        f"{metric}_increase_exceeds_limit"
+        for metric, limit in limits.items()
+        if delta[metric] > limit
+    ]
+    if max_token_increase is not None and (
+        before["model_spans_missing_usage"] or after["model_spans_missing_usage"]
+    ):
+        failures.append("model_usage_missing")
+    if require_no_drops and (before["dropped_items"] or after["dropped_items"]):
+        failures.append("dropped_items_observed")
+
+    return {
+        "schema_version": 1,
+        "passed": not failures,
+        "delta": {metric: delta[metric] for metric in limits},
+        "failures": failures,
+    }
+
+
 def compare(before: list[SpanRecord], after: list[SpanRecord]) -> dict:
     left, right = summarize(before), summarize(after)
     return {

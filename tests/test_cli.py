@@ -198,3 +198,117 @@ def test_compare_counts_cli_rejects_symlinks_and_pipes(tmp_path, capsys):
         assert not result.stdout
         assert "local regular files" in result.stderr
         assert str(path) not in result.stderr
+
+
+def test_gate_counts_offline_pass_and_regression(tmp_path, capsys):
+    output = tmp_path / "demo"
+    assert main(["demo", "--output-dir", str(output)]) == 0
+    capsys.readouterr()
+    reports = []
+    for name in ("baseline", "candidate"):
+        trace = output / f"{name}.otlp.jsonl"
+        assert main(["inspect", str(trace), "--counts-only"]) == 0
+        report = tmp_path / f"{name}-counts.json"
+        report.write_text(capsys.readouterr().out, encoding="utf-8")
+        trace.unlink()
+        reports.append(report)
+    command = ["gate-counts", *map(str, reports), "--max-token-increase"]
+    assert main([*command, "0", "--require-no-drops"]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "schema_version": 1,
+        "passed": True,
+        "delta": {"total_tokens": -50},
+        "failures": [],
+    }
+    reverse = ["gate-counts", *map(str, reversed(reports)), "--max-token-increase"]
+    assert main([*reverse, "50"]) == 0
+    capsys.readouterr()
+    assert main([*reverse, "49"]) == 1
+    assert json.loads(capsys.readouterr().out)["failures"] == [
+        "total_tokens_increase_exceeds_limit"
+    ]
+
+
+def test_gate_counts_evaluates_both_reports_and_selected_metrics(tmp_path, capsys):
+    output = tmp_path / "demo"
+    assert main(["demo", "--output-dir", str(output)]) == 0
+    capsys.readouterr()
+    assert main(["inspect", str(output / "baseline.otlp.jsonl"), "--counts-only"]) == 0
+    clean = json.loads(capsys.readouterr().out)
+    before = tmp_path / "private-before.json"
+    after = tmp_path / "private-after.json"
+    before.write_text(json.dumps(clean | {"model_spans_missing_usage": 1}), encoding="utf-8")
+    after.write_text(
+        json.dumps(clean | {"errors": 1, "retries": clean["retries"] + 2, "dropped_items": 1}),
+        encoding="utf-8",
+    )
+    command = ["gate-counts", str(before), str(after)]
+    assert (
+        main(
+            [
+                *command,
+                "--max-error-increase",
+                "0",
+                "--max-retry-increase",
+                "1",
+                "--max-token-increase",
+                "0",
+                "--require-no-drops",
+            ]
+        )
+        == 1
+    )
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert json.loads(captured.out) == {
+        "schema_version": 1,
+        "passed": False,
+        "delta": {"errors": 1, "retries": 2, "total_tokens": 0},
+        "failures": [
+            "errors_increase_exceeds_limit",
+            "retries_increase_exceeds_limit",
+            "model_usage_missing",
+            "dropped_items_observed",
+        ],
+    }
+    assert "private" not in captured.out
+    assert main([*command, "--max-error-increase", "1"]) == 0
+    assert json.loads(capsys.readouterr().out)["delta"] == {"errors": 1}
+    before.write_text(after.read_text(encoding="utf-8"), encoding="utf-8")
+    after.write_text(json.dumps(clean), encoding="utf-8")
+    assert main([*command, "--require-no-drops"]) == 1
+    assert json.loads(capsys.readouterr().out)["failures"] == ["dropped_items_observed"]
+
+
+def test_gate_counts_invalid_input_has_no_result(tmp_path, capsys):
+    output = tmp_path / "demo"
+    assert main(["demo", "--output-dir", str(output)]) == 0
+    capsys.readouterr()
+    assert main(["inspect", str(output / "baseline.otlp.jsonl"), "--counts-only"]) == 0
+    valid = json.loads(capsys.readouterr().out)
+    report = tmp_path / "private-report.json"
+    command = ["gate-counts", str(report), str(report)]
+    assert main(command) == 2
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "requires at least one explicit check" in captured.err
+    for value in ("-1", "9223372036854775808", "1.5", "1_000", "synthetic-private-token"):
+        with pytest.raises(SystemExit) as exc:
+            main([*command, "--max-error-increase", value])
+        assert exc.value.code == 2
+        captured = capsys.readouterr()
+        assert not captured.out
+        assert "private-report" not in captured.err
+        assert "synthetic-private-token" not in captured.err
+    for data in (
+        json.dumps(valid | {"errors": valid["spans"] + 1}),
+        json.dumps(valid | {"private-label": 12}),
+        json.dumps(valid)[:-1] + ', "spans": 3}',
+        json.dumps(valid) + " " * 4096,
+    ):
+        report.write_text(data, encoding="utf-8")
+        assert main([*command, "--max-error-increase", "0"]) == 2
+        captured = capsys.readouterr()
+        assert not captured.out
+        assert captured.err.startswith("causalspan: gate-counts requires two readable")
+        assert "private" not in captured.err

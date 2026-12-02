@@ -11,7 +11,25 @@ from ._files import open_private
 from .demo import create_demo
 from .reader import MAX_FILE_BYTES, load_traces, select_trace
 from .replay import Replay
-from .report import compare, compare_counts, evaluate, summarize, summarize_counts, timeline_html
+from .report import (
+    _MAX_GATE_LIMIT,
+    compare,
+    compare_counts,
+    evaluate,
+    gate_counts,
+    summarize,
+    summarize_counts,
+    timeline_html,
+)
+
+
+def _gate_limit(value: str) -> int:
+    # Bound and validate before converting; argparse prints our fixed type error.
+    if len(value) <= 19 and value.isascii() and value.isdecimal():
+        limit = int(value)
+        if limit <= _MAX_GATE_LIMIT:
+            return limit
+    raise argparse.ArgumentTypeError("expected a nonnegative decimal integer up to 2^63-1")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -54,6 +72,15 @@ def _parser() -> argparse.ArgumentParser:
     )
     counts.add_argument("before", type=Path)
     counts.add_argument("after", type=Path)
+    gate = commands.add_parser(
+        "gate-counts", help="apply explicit limits to two local counts-only JSON reports"
+    )
+    gate.add_argument("before", type=Path)
+    gate.add_argument("after", type=Path)
+    gate.add_argument("--max-token-increase", type=_gate_limit)
+    gate.add_argument("--max-error-increase", type=_gate_limit)
+    gate.add_argument("--max-retry-increase", type=_gate_limit)
+    gate.add_argument("--require-no-drops", action="store_true")
     demo = commands.add_parser("demo")
     demo.add_argument("--output-dir", type=Path, default=Path("traces/demo"))
     return parser
@@ -119,12 +146,33 @@ def main(argv=None) -> int:
     try:
         if args.command == "demo":
             result = create_demo(args.output_dir)
-        elif args.command == "compare-counts":
+        elif args.command in {"compare-counts", "gate-counts"}:
+            if args.command == "gate-counts" and (
+                args.max_token_increase is None
+                and args.max_error_increase is None
+                and args.max_retry_increase is None
+                and not args.require_no_drops
+            ):
+                print(
+                    "causalspan: gate-counts requires at least one explicit check", file=sys.stderr
+                )
+                return 2
             try:
-                result = compare_counts(_counts_report(args.before), _counts_report(args.after))
+                before, after = _counts_report(args.before), _counts_report(args.after)
+                if args.command == "compare-counts":
+                    result = compare_counts(before, after)
+                else:
+                    result = gate_counts(
+                        before,
+                        after,
+                        max_token_increase=args.max_token_increase,
+                        max_error_increase=args.max_error_increase,
+                        max_retry_increase=args.max_retry_increase,
+                        require_no_drops=args.require_no_drops,
+                    )
             except (OSError, ValueError, TypeError, RecursionError):
                 print(
-                    "causalspan: compare-counts requires two readable, unchanged "
+                    f"causalspan: {args.command} requires two readable, unchanged "
                     "local regular files containing valid UTF-8 counts-only JSON",
                     file=sys.stderr,
                 )
@@ -168,7 +216,7 @@ def main(argv=None) -> int:
                         stream.write(timeline_html(spans, hide_identifiers=args.hide_identifiers))
                     result = {"written": True}
         print(json.dumps(result, indent=2, allow_nan=False))
-        return 1 if args.command == "evaluate" and not result["passed"] else 0
+        return 1 if args.command in {"evaluate", "gate-counts"} and not result["passed"] else 0
     except OSError:
         print(
             "causalspan: file access failed; check paths, permissions, and existing outputs",

@@ -59,3 +59,14 @@ Both recorded spans remain readable and the existing mode is unchanged.
 The Linux/Python 3.12 run passed 76 offline tests, Ruff lint and formatting,
 and the local governance check. This validates POSIX mode bits, not Windows
 ACLs or the permissions of existing files and generated reports.
+
+## Offline counts regression gates
+
+The Linux/Python 3.12 locked-environment run passed 85 tests using the default
+OpenTelemetry sampler. The installed CLI produced a passing -50 token delta
+and a failing +50 delta after the original synthetic traces were removed.
+Regression tests cover inclusive limits, separate token/error/retry gates,
+missing usage and drops, unchanged legacy output, and no result for invalid
+inputs. Diagnostics exclude report paths and contents. Ruff and dated strict
+governance checks passed. This is local evidence, not a Windows or hosted run.
+A passing gate cannot authenticate the reports or establish trace completeness.

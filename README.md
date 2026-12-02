@@ -131,8 +131,24 @@ Provide the UTF-8 JSON written by `inspect --counts-only` in two unchanged
 local regular files in an operator-controlled directory, not symlinks, pipes
 or network mounts. The command returns after-minus-before deltas only, and
 rejects unknown, duplicate or malformed fields and files larger than 4 KiB.
-This compares observed counts; it does not authenticate the reports, enforce
-budgets or prove trace completeness.
+This compares observed counts; it does not authenticate the reports or prove
+trace completeness. Use a separate gate command to check explicit regression limits:
+
+```sh
+uv run causalspan gate-counts before-counts.json after-counts.json \
+  --max-token-increase 0 --max-error-increase 0 --max-retry-increase 1 --require-no-drops
+```
+
+At least one check is required. Limits are nonnegative integers and apply to the
+after-minus-before increase. A value equal to its limit passes. Token checks fail
+when either report records missing model usage. `--require-no-drops` fails when
+either report records dropped items. These checks do not establish that a run
+was fully sampled, exported, or comparable to another workload.
+
+Exit codes: `0` passed, `1` observed counts failed a check, `2` invalid input.
+The versioned JSON result contains only selected metric deltas, fixed failure
+codes, and the pass flag. Invalid reports produce no result. The existing
+`compare-counts` and `inspect --counts-only` formats are unchanged.
 
 ## Development
 

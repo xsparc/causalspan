@@ -12,6 +12,8 @@ from typing import Any
 
 MAX_FILE_BYTES = 32 * 1024 * 1024
 MAX_SPANS = 50_000
+MAX_SPAN_EVENTS = 1024
+MAX_SPAN_LINKS = 1024
 MAX_METADATA_BYTES = 32 * 1024 * 1024
 
 
@@ -128,6 +130,7 @@ class SpanRecord:
     scope_attributes: dict = field(default_factory=dict)
     resource_schema_url: str = ""
     scope_schema_url: str = ""
+    links: tuple[dict, ...] = ()
 
     @property
     def duration_ms(self) -> float:
@@ -142,6 +145,20 @@ def _string(value: Any) -> str:
     if not isinstance(value, str):
         raise TraceFormatError("expected metadata string")
     return value
+
+
+def _bounded_array(value: Any, limit: int) -> list:
+    items = _array(value)
+    if len(items) > limit:
+        raise TraceFormatError("span evidence collection limit exceeded")
+    return items
+
+
+def _uint32(value: Any) -> int:
+    number = _uint(value)
+    if number >= 2**32:
+        raise TraceFormatError("32-bit integer is out of range")
+    return number
 
 
 def _span(value: Any, *, metadata: dict | None = None) -> SpanRecord:
@@ -167,12 +184,30 @@ def _span(value: Any, *, metadata: dict | None = None) -> SpanRecord:
     if type(status) is not int or status not in {0, 1, 2}:
         raise TraceFormatError("invalid span status")
     events = []
-    for event in _array(span.get("events", [])):
+    for event in _bounded_array(span.get("events", []), MAX_SPAN_EVENTS):
         event = _object(event)
         if not isinstance(event.get("name"), str):
             raise TraceFormatError("invalid span event")
         events.append(
-            {"name": event["name"], "attributes": _attributes(event.get("attributes", []))}
+            {
+                "name": event["name"],
+                "attributes": _attributes(event.get("attributes", [])),
+                "time_unix_nano": _uint(event.get("timeUnixNano", 0)),
+                "dropped_attributes_count": _uint32(event.get("droppedAttributesCount", 0)),
+            }
+        )
+    links = []
+    for link in _bounded_array(span.get("links", []), MAX_SPAN_LINKS):
+        link = _object(link)
+        links.append(
+            {
+                "trace_id": _id(link.get("traceId"), 32),
+                "span_id": _id(link.get("spanId"), 16),
+                "trace_state": _string(link.get("traceState", "")),
+                "attributes": _attributes(link.get("attributes", [])),
+                "dropped_attributes_count": _uint32(link.get("droppedAttributesCount", 0)),
+                "flags": _uint32(link.get("flags", 0)),
+            }
         )
     dropped = sum(
         _uint(span.get(key, 0))
@@ -193,6 +228,7 @@ def _span(value: Any, *, metadata: dict | None = None) -> SpanRecord:
         status,
         tuple(events),
         dropped,
+        links=tuple(links),
         **copy.deepcopy(metadata or {}),
     )
 

@@ -1,15 +1,15 @@
-# Next milestone: explicit verification contracts and richer trace evidence
+# Next milestone: saved diagnostics and trace review contracts
 
-Status: planned handoff, 2026-11-18. TC031, SW038 and EF-016 complete the saved shared handoff. CausalSpan CS-002
-completes its [initialized five-item milestone](governance/handoff-2026-11-18.md).
+Status: planned handoff, 2026-12-06. The completed iteration and stale-handoff
+reconciliation are recorded in [the milestone archive](governance/handoff-2026-12-06.md).
 
-1. **ToolCapsule TC032: explicit bundle verification scope.** Add source_checked and identity_checked to successful bundle and exact-export verification output. Cover standalone, digest, identity-file and independent-summary combinations; never emit successful scope for a failed check.
-2. **SimWeave SW039: verification response contract.** Publish a versioned schema and closed reader for bundle verification responses, distinguishing successful execution scope from independent evidence. Add schema/CLI parity and malformed-field tests without changing retained bundle encodings.
-3. **CausalSpan CS-006: event and link evidence.** Preserve and validate event timestamps and span links from external OTLP, including ID/types and bounded collections. Keep links distinct from parent edges and reject malformed evidence without live calls.
-4. **CausalSpan CS-006: resource/scope inspection.** Add opt-in CLI grouping by preserved resource/service and instrumentation scope, with deterministic counts and escaped timeline labels. Preserve default summary behavior, avoid token double-counting and test multiple resources/scopes and hostile labels.
-5. **EdgeForge EF-017: verification response contract.** Publish a versioned schema and closed reader for bundle/export verification responses with source_checked and identity_checked. Pin CLI parity, reject unsupported types/claims, and keep record validation distinct from executed checks.
+1. **ToolCapsule: validate saved format diagnostics.** Add a bounded closed reader and offline CLI check for the published diagnostic schema; reject duplicate/unknown fields and unsafe file types, emit validity-only output, and test schema/CLI parity.
+2. **SimWeave: validate saved export diagnostics.** Expose the diagnostic reader through an offline CLI with regular-file intake and fixed validity-only output. Test all five stage records, bounded reads and private-value rejection without loading bundles.
+3. **CausalSpan: version counts reports.** Add an opt-in versioned counts envelope and closed schema/reader with compatibility fixtures. Preserve existing counts-only and compare-counts defaults and reject inconsistent totals and unsupported claims.
+4. **CausalSpan: inspect link/event counts.** Add opt-in per-trace counts of preserved events, links and nested dropped attributes without names, IDs or payloads. Test external links and repeated link references without changing parent or token metrics.
+5. **EdgeForge: validate saved verification responses.** Add an offline CLI around the closed reader, with bounded regular-file intake, sanitized diagnostics and validity-only output. Test every scope combination and prove no inference or underlying evidence reads occur.
 
-Planned only. Independently retained sources and identity targets are required to
-detect substitution. Verification responses do not establish authorship or runtime
-authority. Recheck merged bases, including SimWeave #43 and EdgeForge's foundation
-stack, before the next run. No merges, releases or deployments are authorized.
+Recheck merged PRs before implementing: a stale task already completed must be
+reconciled with the newest code and PR handoff. EdgeForge remains stacked on
+feat/runtime-benchmarks until the foundation merges. These tasks are planned;
+merges, deployment and releases remain maintainer actions.

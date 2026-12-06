@@ -11,7 +11,14 @@ from ._files import open_private
 from .demo import create_demo
 from .reader import MAX_FILE_BYTES, load_traces, select_trace
 from .replay import Replay
-from .report import compare, compare_counts, evaluate, summarize, summarize_counts, timeline_html
+from .report import (
+    compare,
+    compare_counts,
+    evaluate,
+    inspect_summary,
+    summarize_counts,
+    timeline_html,
+)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -23,6 +30,8 @@ def _parser() -> argparse.ArgumentParser:
         child = commands.add_parser(command)
         child.add_argument("trace_file", type=Path)
         child.add_argument("--trace-id")
+        if command in {"inspect", "timeline"}:
+            child.add_argument("--group-by", choices=("service", "resource", "scope"))
         if command == "inspect":
             child.add_argument(
                 "--counts-only",
@@ -117,6 +126,10 @@ def _counts_report(path: Path) -> dict:
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if getattr(args, "group_by", None) and (
+            getattr(args, "counts_only", False) or getattr(args, "hide_identifiers", False)
+        ):
+            raise ValueError("group labels cannot be combined with reduced reports")
         if args.command == "demo":
             result = create_demo(args.output_dir)
         elif args.command == "compare-counts":
@@ -147,14 +160,14 @@ def main(argv=None) -> int:
             elif args.command == "inspect" and args.trace_id is None:
                 result = {
                     "runs": [
-                        summarize(select_trace(spans, trace_id))
+                        inspect_summary(select_trace(spans, trace_id), args.group_by)
                         for trace_id in sorted({s.trace_id for s in spans})
                     ]
                 }
             else:
                 spans = select_trace(spans, args.trace_id)
                 if args.command == "inspect":
-                    result = summarize(spans)
+                    result = inspect_summary(spans, args.group_by)
                 elif args.command == "evaluate":
                     result = evaluate(
                         spans,
@@ -165,7 +178,13 @@ def main(argv=None) -> int:
                 else:
                     # Exclusive creation protects traces and existing reports.
                     with open(args.output, "x", encoding="utf-8", opener=open_private) as stream:
-                        stream.write(timeline_html(spans, hide_identifiers=args.hide_identifiers))
+                        stream.write(
+                            timeline_html(
+                                spans,
+                                hide_identifiers=args.hide_identifiers,
+                                group_by=args.group_by,
+                            )
+                        )
                     result = {"written": True}
         print(json.dumps(result, indent=2, allow_nan=False))
         return 1 if args.command == "evaluate" and not result["passed"] else 0

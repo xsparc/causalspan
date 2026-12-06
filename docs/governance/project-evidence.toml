@@ -116,3 +116,34 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-11-18-next-autonomous-milestone-and-draft-prs"
 acceptance_refs = ["docs/architecture/decisions/0002-otlp-compatibility.md"]
 evidence_refs = ["tests/test_otlp_compatibility.py", "tests/fixtures/external-otlp.json", "docs/governance/otlp-compatibility-validation.md"]
+
+[[research_decisions]]
+id = "RD-EVENT-LINK-GROUPS"
+disposition = "adopted"
+source_urls = ["https://opentelemetry.io/docs/specs/otel/trace/api/"]
+observed_on = "2026-12-06"
+reviewed_on = "2026-12-06"
+review_due = "2027-01-06"
+decision_ref = "docs/architecture/decisions/0003-event-link-groups.md"
+
+[[requirements]]
+id = "REQ-EVENT-LINK-GROUPS"
+statement = "Event link groups with bounded input and explicit evidence semantics."
+status = "implemented"
+objective_ids = ["OBJ-001"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0003-event-link-groups.md"]
+risk_refs = ["docs/event-link-groups.md"]
+implementation_refs = ["src/causalspan/reader.py", "src/causalspan/report.py", "src/causalspan/cli.py"]
+verification_refs = ["tests/test_event_link_groups.py"]
+validation_refs = ["docs/governance/event-link-groups-validation.md"]
+
+[[work_items]]
+id = "CS-006"
+title = "Event link groups"
+status = "verified"
+requirement_ids = ["REQ-EVENT-LINK-GROUPS"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-06-next-autonomous-milestone-and-draft-prs"
+acceptance_refs = ["docs/architecture/decisions/0003-event-link-groups.md"]
+evidence_refs = ["tests/test_event_link_groups.py", "docs/governance/event-link-groups-validation.md"]

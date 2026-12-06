@@ -153,3 +153,5 @@ merge, release, deployment, or scheduled agent maintenance is configured.
 Licensed under [MIT](LICENSE).
 
 [Otlp compatibility](docs/otlp-compatibility.md) documents the new behavior and limits.
+
+See [event link groups](docs/event-link-groups.md) for the new offline review contract.

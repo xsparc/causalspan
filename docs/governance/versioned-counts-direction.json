@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "3509288de6abdfb92e48c5c8ae3c6a8e7a3eccb0",
+  "scanned_at": "2026-12-08",
+  "coverage": [
+    "focused next-milestone handoff and current GitHub PRs",
+    "existing offline producer/consumer contracts",
+    "primary specification and input/publication boundaries"
+  ],
+  "findings": [
+    {
+      "finding": "Retain explicitly versioned aggregate reports and inspect event/link volume without sharing identifiers or payloads.",
+      "source_event_date": null,
+      "citations": [
+        "https://opentelemetry.io/docs/specs/otel/trace/api/#links-between-spans"
+      ],
+      "confidence": "high for the documented contract; demand is the saved handoff and maintainer request",
+      "relevance": "Add `inspect --counts-only --counts-version 1`, `counts-schema`, and `counts-check`. The closed v1 envelope contains the unchanged nine counters and the fixed observed-counts interpretation. Compare legacy, versioned or mixed reports with the existing delta output. Add separate `inspect --evidence-counts` output for event/link entries and their nested dropped-attribute totals.",
+      "direction_alignment": "extends the existing offline boundary",
+      "opportunity_or_risk": "Counts are observed aggregates, not authenticated evidence of complete or equivalent workloads. Numeric aggregates can still be sensitive. The schema defines shape; the reader additionally reconciles totals. Event/link counts concern preserved entries, not unique linked spans or missing entries. Nested dropped attributes remain separate from the legacy dropped_items counter.",
+      "engineering_cost": "bounded CLI/reader, regression tests and documentation; no dependency change",
+      "disposition": "adopt",
+      "roadmap_delta": "CS-007",
+      "verification_needed": "Legacy defaults and delta output stay unchanged. Reject duplicate/unknown members, unsupported claims, incorrect types, inconsistent token totals and impossible span counters. Count external and repeated links as entries without affecting parent/token metrics. Reduced outputs reject grouping; selecting a counts version requires counts-only mode."
+    }
+  ],
+  "overall_recommendation": "Add `inspect --counts-only --counts-version 1`, `counts-schema`, and `counts-check`. The closed v1 envelope contains the unchanged nine counters and the fixed observed-counts interpretation. Compare legacy, versioned or mixed reports with the existing delta output. Add separate `inspect --evidence-counts` output for event/link entries and their nested dropped-attribute totals.",
+  "evidence_gaps": [
+    "No independent reviewer result is claimed.",
+    "No new dependency advisory scan or physical-target validation was performed."
+  ]
+}

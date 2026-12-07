@@ -50,3 +50,9 @@ Evidence: `docs/governance/otlp-compatibility-validation.md`. Next five tasks: `
 
 Decision: `docs/architecture/decisions/0003-event-link-groups.md`. Usage and limitations: `docs/event-link-groups.md`.
 Evidence: `docs/governance/event-link-groups-validation.md`. Next five planned tasks: `docs/next-milestone.md`.
+
+## Version counts reports and inspect event/link counts
+
+Add `inspect --counts-only --counts-version 1`, `counts-schema`, and `counts-check`. The closed v1 envelope contains the unchanged nine counters and the fixed observed-counts interpretation. Compare legacy, versioned or mixed reports with the existing delta output. Add separate `inspect --evidence-counts` output for event/link entries and their nested dropped-attribute totals.
+
+See `docs/architecture/decisions/0004-versioned-counts.md` for the evidence boundary.

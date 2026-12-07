@@ -72,6 +72,23 @@ def summarize_counts(spans: list[SpanRecord]) -> dict[str, int]:
     return {key: summary[key] for key in _COUNT_FIELDS}
 
 
+def summarize_evidence_counts(spans: list[SpanRecord]) -> dict:
+    """Count recorded entries, including repeated links, without following links."""
+    spans = select_trace(spans)
+    return {
+        "schema_version": 1,
+        "interpretation": "observed_event_link_counts_only",
+        "events": sum(len(span.events) for span in spans),
+        "links": sum(len(span.links) for span in spans),
+        "event_dropped_attributes": sum(
+            event.get("dropped_attributes_count", 0) for span in spans for event in span.events
+        ),
+        "link_dropped_attributes": sum(
+            link.get("dropped_attributes_count", 0) for span in spans for link in span.links
+        ),
+    }
+
+
 def _group_key(span: SpanRecord, group_by: str) -> str:
     if group_by == "service":
         # JSON preserves absent/null and type distinctions without assuming string attributes.

@@ -40,3 +40,11 @@ Evidence: `docs/governance/otlp-compatibility-validation.md`. Next five tasks: `
 
 Decision: `docs/architecture/decisions/0003-event-link-groups.md`. Usage and limitations: `docs/event-link-groups.md`.
 Evidence: `docs/governance/event-link-groups-validation.md`. Next five planned tasks: `docs/next-milestone.md`.
+
+## CS-007: Version counts reports and inspect event/link counts
+
+Add `inspect --counts-only --counts-version 1`, `counts-schema`, and `counts-check`. The closed v1 envelope contains the unchanged nine counters and the fixed observed-counts interpretation. Compare legacy, versioned or mixed reports with the existing delta output. Add separate `inspect --evidence-counts` output for event/link entries and their nested dropped-attribute totals.
+
+Acceptance: Legacy defaults and delta output stay unchanged. Reject duplicate/unknown members, unsupported claims, incorrect types, inconsistent token totals and impossible span counters. Count external and repeated links as entries without affecting parent/token metrics. Reduced outputs reject grouping; selecting a counts version requires counts-only mode.
+
+Design: `docs/architecture/decisions/0004-versioned-counts.md`. Evidence: `docs/governance/versioned-counts-validation.md`.

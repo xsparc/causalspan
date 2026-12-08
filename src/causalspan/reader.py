@@ -308,7 +308,7 @@ def load_traces(path: str | Path, *, max_bytes: int = MAX_FILE_BYTES) -> list[Sp
 
 
 def _check_cycles(spans: list[SpanRecord]) -> None:
-    parents = {(s.trace_id, s.span_id): (s.trace_id, s.parent_id) for s in spans}
+    parents = {(s.trace_id, s.span_id): (s.trace_id, s.parent_id) for s in spans if s.parent_id}
     finished = set()
     for key in parents:
         chain = set()

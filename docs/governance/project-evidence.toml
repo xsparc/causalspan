@@ -180,3 +180,13 @@ reviewed_on = "2026-12-08"
 review_due = "2027-01-08"
 design_refs = ["docs/architecture/decisions/0004-versioned-counts.md"]
 decision_ref = "docs/architecture/decisions/0004-versioned-counts.md"
+
+[[work_items]]
+id = "CS-ASYNC-TOOLS"
+title = "Record awaited tool calls"
+status = "verified"
+requirement_ids = ["REQ-001"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-08-portfolio-milestones"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["tests/test_async_tools.py"]

@@ -155,3 +155,19 @@ Licensed under [MIT](LICENSE).
 [Otlp compatibility](docs/otlp-compatibility.md) documents the new behavior and limits.
 
 See [event link groups](docs/event-link-groups.md) for the new offline review contract.
+
+## Record awaited tool calls
+
+`await tracer.call_tool_async(name, function, arguments)` keeps the tool span open until the awaitable returns, raises, or is cancelled. It uses the same payload redaction, sequence numbering, and overlap tracking as `call_tool`. With capture enabled, sequential successful calls and recorded failures can be replayed offline. Overlapping calls remain ambiguous for ordered replay.
+
+```python
+async def lookup(key):
+    return {"key": key}
+
+
+async def record(path):
+    from causalspan import AgentTracer
+
+    with AgentTracer(path, capture_payloads=True) as tracer, tracer.agent("search"):
+        return await tracer.call_tool_async("lookup", lookup, {"key": "demo"})
+```

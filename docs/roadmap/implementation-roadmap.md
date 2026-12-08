@@ -48,3 +48,7 @@ Add `inspect --counts-only --counts-version 1`, `counts-schema`, and `counts-che
 Acceptance: Legacy defaults and delta output stay unchanged. Reject duplicate/unknown members, unsupported claims, incorrect types, inconsistent token totals and impossible span counters. Count external and repeated links as entries without affecting parent/token metrics. Reduced outputs reject grouping; selecting a counts version requires counts-only mode.
 
 Design: `docs/architecture/decisions/0004-versioned-counts.md`. Evidence: `docs/governance/versioned-counts-validation.md`.
+
+## Record awaited tool calls
+
+`await tracer.call_tool_async(name, function, arguments)` keeps the tool span open until the awaitable returns, raises, or is cancelled. See [verification](../../tests/test_async_tools.py).

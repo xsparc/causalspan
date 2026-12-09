@@ -116,6 +116,39 @@ def test_external_tied_timestamps_are_ambiguous(tmp_path):
         Replay(path)
 
 
+@pytest.mark.parametrize("overlap", [False, True])
+def test_tied_starts_check_intervals_in_sequence_order(tmp_path, overlap):
+    from causalspan.reader import load_traces
+
+    path = tmp_path / "coarse-end.jsonl"
+    with AgentTracer(path, capture_payloads=True) as tracer:
+        with tracer.agent("run"):
+            for value in [1, 2]:
+                tracer.call_tool("step", lambda x: x, {"x": value})
+    documents = [json.loads(line) for line in path.read_text().splitlines()]
+    for document in documents:
+        for resource in document["resourceSpans"]:
+            for scope in resource["scopeSpans"]:
+                for span in scope["spans"]:
+                    attrs = {a["key"]: a["value"] for a in span["attributes"]}
+                    if "causalspan.tool.sequence" not in attrs:
+                        continue
+                    sequence = int(attrs["causalspan.tool.sequence"]["intValue"])
+                    span["spanId"] = f"{2 - sequence:016x}"
+                    span["startTimeUnixNano"] = "1000"
+                    span["endTimeUnixNano"] = "2000" if sequence or overlap else "1000"
+    path.write_text("\n".join(json.dumps(d) for d in documents), encoding="utf-8")
+    calls = [s for s in load_traces(path) if s.operation == "execute_tool"]
+    assert [s.attributes["causalspan.tool.sequence"] for s in calls] == [1, 0]
+    if overlap:
+        with pytest.raises(ReplayError, match="overlapping"):
+            Replay(path)
+    else:
+        replay = Replay(path)
+        assert [replay.call("step", {"x": x}) for x in [1, 2]] == [1, 2]
+        replay.assert_complete()
+
+
 def test_nested_tool_parentage_rejects_zero_duration_overlap(tmp_path):
     path = tmp_path / "nested.jsonl"
     with AgentTracer(path, capture_payloads=True) as tracer:

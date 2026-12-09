@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from ._files import open_private
+from .counts_report import counts_envelope, counts_schema, validate_counts_report
 from .demo import create_demo
 from .reader import MAX_FILE_BYTES, load_traces, select_trace
 from .replay import Replay
@@ -17,8 +18,9 @@ from .report import (
     compare_counts,
     evaluate,
     gate_counts,
-    summarize,
+    inspect_summary,
     summarize_counts,
+    summarize_evidence_counts,
     timeline_html,
 )
 
@@ -41,12 +43,21 @@ def _parser() -> argparse.ArgumentParser:
         child = commands.add_parser(command)
         child.add_argument("trace_file", type=Path)
         child.add_argument("--trace-id")
+        if command in {"inspect", "timeline"}:
+            child.add_argument("--group-by", choices=("service", "resource", "scope"))
         if command == "inspect":
-            child.add_argument(
+            reduced = child.add_mutually_exclusive_group()
+            reduced.add_argument(
                 "--counts-only",
                 action="store_true",
                 help="show numeric counts for one trace without IDs, timing, or labels",
             )
+            reduced.add_argument(
+                "--evidence-counts",
+                action="store_true",
+                help="count events, links and their dropped attributes for one trace",
+            )
+            child.add_argument("--counts-version", type=int, choices=(1,))
         elif command == "timeline":
             child.add_argument("--output", type=Path, required=True)
             child.add_argument(
@@ -81,6 +92,9 @@ def _parser() -> argparse.ArgumentParser:
     gate.add_argument("--max-error-increase", type=_gate_limit)
     gate.add_argument("--max-retry-increase", type=_gate_limit)
     gate.add_argument("--require-no-drops", action="store_true")
+    commands.add_parser("counts-schema", help="print the versioned counts envelope schema")
+    counts_check = commands.add_parser("counts-check", help="validate a saved v1 counts envelope")
+    counts_check.add_argument("path", type=Path)
     demo = commands.add_parser("demo")
     demo.add_argument("--output-dir", type=Path, default=Path("traces/demo"))
     return parser
@@ -144,7 +158,24 @@ def _counts_report(path: Path) -> dict:
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
-        if args.command == "demo":
+        if getattr(args, "group_by", None) and (
+            getattr(args, "counts_only", False)
+            or getattr(args, "hide_identifiers", False)
+            or getattr(args, "evidence_counts", False)
+        ):
+            raise ValueError("group labels cannot be combined with reduced reports")
+        if getattr(args, "counts_version", None) is not None and not args.counts_only:
+            raise ValueError("counts version requires counts-only output")
+        if args.command == "counts-schema":
+            result = counts_schema()
+        elif args.command == "counts-check":
+            validate_counts_report(_counts_report(args.path))
+            result = {
+                "schema_version": 1,
+                "valid": True,
+                "interpretation": "counts_report_validity_only",
+            }
+        elif args.command == "demo":
             result = create_demo(args.output_dir)
         elif args.command in {"compare-counts", "gate-counts"}:
             if args.command == "gate-counts" and (
@@ -158,7 +189,13 @@ def main(argv=None) -> int:
                 )
                 return 2
             try:
-                before, after = _counts_report(args.before), _counts_report(args.after)
+                records = [_counts_report(args.before), _counts_report(args.after)]
+                before, after = [
+                    validate_counts_report(record)
+                    if isinstance(record, dict) and "schema_version" in record
+                    else record
+                    for record in records
+                ]
                 if args.command == "compare-counts":
                     result = compare_counts(before, after)
                 else:
@@ -192,17 +229,21 @@ def main(argv=None) -> int:
             spans = load_traces(args.trace_file)
             if args.command == "inspect" and args.counts_only:
                 result = summarize_counts(select_trace(spans, args.trace_id))
+                if args.counts_version is not None:
+                    result = counts_envelope(result)
+            elif args.command == "inspect" and args.evidence_counts:
+                result = summarize_evidence_counts(select_trace(spans, args.trace_id))
             elif args.command == "inspect" and args.trace_id is None:
                 result = {
                     "runs": [
-                        summarize(select_trace(spans, trace_id))
+                        inspect_summary(select_trace(spans, trace_id), args.group_by)
                         for trace_id in sorted({s.trace_id for s in spans})
                     ]
                 }
             else:
                 spans = select_trace(spans, args.trace_id)
                 if args.command == "inspect":
-                    result = summarize(spans)
+                    result = inspect_summary(spans, args.group_by)
                 elif args.command == "evaluate":
                     result = evaluate(
                         spans,
@@ -213,7 +254,13 @@ def main(argv=None) -> int:
                 else:
                     # Exclusive creation protects traces and existing reports.
                     with open(args.output, "x", encoding="utf-8", opener=open_private) as stream:
-                        stream.write(timeline_html(spans, hide_identifiers=args.hide_identifiers))
+                        stream.write(
+                            timeline_html(
+                                spans,
+                                hide_identifiers=args.hide_identifiers,
+                                group_by=args.group_by,
+                            )
+                        )
                     result = {"written": True}
         print(json.dumps(result, indent=2, allow_nan=False))
         return 1 if args.command in {"evaluate", "gate-counts"} and not result["passed"] else 0

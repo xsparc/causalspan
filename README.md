@@ -139,7 +139,8 @@ uv run causalspan gate-counts before-counts.json after-counts.json \
   --max-token-increase 0 --max-error-increase 0 --max-retry-increase 1 --require-no-drops
 ```
 
-At least one check is required. Limits are nonnegative integers and apply to the
+Both legacy counts and `--counts-version 1` envelopes are accepted, including
+mixed pairs. At least one check is required. Limits are nonnegative integers and apply to the
 after-minus-before increase. A value equal to its limit passes. Token checks fail
 when either report records missing model usage. `--require-no-drops` fails when
 either report records dropped items. These checks do not establish that a run
@@ -169,3 +170,21 @@ merge, release, deployment, or scheduled agent maintenance is configured.
 Licensed under [MIT](LICENSE).
 
 [Otlp compatibility](docs/otlp-compatibility.md) documents the new behavior and limits.
+
+See [event link groups](docs/event-link-groups.md) for the new offline review contract.
+
+## Record awaited tool calls
+
+`await tracer.call_tool_async(name, function, arguments)` keeps the tool span open until the awaitable returns, raises, or is cancelled. It uses the same payload redaction, sequence numbering, and overlap tracking as `call_tool`. With capture enabled, sequential successful calls and recorded failures can be replayed offline. Overlapping calls remain ambiguous for ordered replay.
+
+```python
+async def lookup(key):
+    return {"key": key}
+
+
+async def record(path):
+    from causalspan import AgentTracer
+
+    with AgentTracer(path, capture_payloads=True) as tracer, tracer.agent("search"):
+        return await tracer.call_tool_async("lookup", lookup, {"key": "demo"})
+```

@@ -116,3 +116,87 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-11-18-next-autonomous-milestone-and-draft-prs"
 acceptance_refs = ["docs/architecture/decisions/0002-otlp-compatibility.md"]
 evidence_refs = ["tests/test_otlp_compatibility.py", "tests/fixtures/external-otlp.json", "docs/governance/otlp-compatibility-validation.md"]
+
+[[research_decisions]]
+id = "RD-EVENT-LINK-GROUPS"
+disposition = "adopted"
+source_urls = ["https://opentelemetry.io/docs/specs/otel/trace/api/"]
+observed_on = "2026-12-06"
+reviewed_on = "2026-12-06"
+review_due = "2027-01-06"
+decision_ref = "docs/architecture/decisions/0003-event-link-groups.md"
+
+[[requirements]]
+id = "REQ-EVENT-LINK-GROUPS"
+statement = "Event link groups with bounded input and explicit evidence semantics."
+status = "implemented"
+objective_ids = ["OBJ-001"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0003-event-link-groups.md"]
+risk_refs = ["docs/event-link-groups.md"]
+implementation_refs = ["src/causalspan/reader.py", "src/causalspan/report.py", "src/causalspan/cli.py"]
+verification_refs = ["tests/test_event_link_groups.py"]
+validation_refs = ["docs/governance/event-link-groups-validation.md"]
+
+[[work_items]]
+id = "CS-006"
+title = "Event link groups"
+status = "verified"
+requirement_ids = ["REQ-EVENT-LINK-GROUPS"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-06-next-autonomous-milestone-and-draft-prs"
+acceptance_refs = ["docs/architecture/decisions/0003-event-link-groups.md"]
+evidence_refs = ["tests/test_event_link_groups.py", "docs/governance/event-link-groups-validation.md"]
+
+[[requirements]]
+id = "REQ-CS-007"
+statement = "Retain explicitly versioned aggregate reports and inspect event/link volume without sharing identifiers or payloads."
+status = "implemented"
+objective_ids = ["OBJ-001"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0004-versioned-counts.md"]
+implementation_refs = ["src/causalspan/counts_report.py", "src/causalspan/cli.py", "src/causalspan/report.py", "schemas/counts-report.schema.json"]
+verification_refs = ["tests/test_counts_contract.py", "tests/test_event_link_groups.py", "tests/test_cli.py"]
+validation_refs = ["docs/governance/versioned-counts-validation.md"]
+risk_refs = ["docs/versioned-counts.md"]
+
+[[work_items]]
+id = "CS-007"
+title = "Version counts reports and inspect event/link counts"
+status = "verified"
+requirement_ids = ["REQ-CS-007"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-07-next-milestone-draft-prs"
+acceptance_refs = ["docs/architecture/decisions/0004-versioned-counts.md"]
+evidence_refs = ["tests/test_counts_contract.py", "tests/test_event_link_groups.py", "tests/test_cli.py", "docs/governance/versioned-counts-validation.md"]
+
+[[research_decisions]]
+id = "RD-CS-007"
+disposition = "adopted"
+source_refs = ["docs/governance/versioned-counts-direction.json"]
+source_urls = ["https://opentelemetry.io/docs/specs/otel/trace/api/#links-between-spans"]
+observed_on = "2026-12-08"
+reviewed_on = "2026-12-08"
+review_due = "2027-01-08"
+design_refs = ["docs/architecture/decisions/0004-versioned-counts.md"]
+decision_ref = "docs/architecture/decisions/0004-versioned-counts.md"
+
+[[work_items]]
+id = "CS-ASYNC-TOOLS"
+title = "Record awaited tool calls"
+status = "verified"
+requirement_ids = ["REQ-001"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-08-portfolio-milestones"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["tests/test_async_tools.py"]
+
+[[work_items]]
+id = "CS-COUNTS-GATE-RECONCILIATION"
+title = "Reconcile saved counts gates and coarse-clock replay"
+status = "verified"
+requirement_ids = ["REQ-001", "REQ-CS-007"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-09-complete-portfolio-sweep"
+acceptance_refs = ["docs/governance/counts-gate-reconciliation.md"]
+evidence_refs = ["tests/test_cli.py", "tests/test_counts_contract.py", "tests/test_replay.py", "docs/governance/counts-gate-reconciliation.md"]

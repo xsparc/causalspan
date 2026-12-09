@@ -1,6 +1,7 @@
 """Observed run metrics and an offline, parent-linked HTML timeline."""
 
 import html
+import json
 import math
 from collections import Counter
 
@@ -69,6 +70,60 @@ def summarize_counts(spans: list[SpanRecord]) -> dict[str, int]:
     """Return only explicitly selected numeric counts for one trace."""
     summary = summarize(spans)
     return {key: summary[key] for key in _COUNT_FIELDS}
+
+
+def summarize_evidence_counts(spans: list[SpanRecord]) -> dict:
+    """Count recorded entries, including repeated links, without following links."""
+    spans = select_trace(spans)
+    return {
+        "schema_version": 1,
+        "interpretation": "observed_event_link_counts_only",
+        "events": sum(len(span.events) for span in spans),
+        "links": sum(len(span.links) for span in spans),
+        "event_dropped_attributes": sum(
+            event.get("dropped_attributes_count", 0) for span in spans for event in span.events
+        ),
+        "link_dropped_attributes": sum(
+            link.get("dropped_attributes_count", 0) for span in spans for link in span.links
+        ),
+    }
+
+
+def _group_key(span: SpanRecord, group_by: str) -> str:
+    if group_by == "service":
+        # JSON preserves absent/null and type distinctions without assuming string attributes.
+        value = (
+            {"service.name": span.resource_attributes["service.name"]}
+            if "service.name" in span.resource_attributes
+            else {}
+        )
+    elif group_by == "resource":
+        value = {"attributes": span.resource_attributes, "schema_url": span.resource_schema_url}
+    elif group_by == "scope":
+        value = {
+            "name": span.scope_name,
+            "version": span.scope_version,
+            "attributes": span.scope_attributes,
+            "schema_url": span.scope_schema_url,
+        }
+    else:
+        raise ValueError("unsupported grouping")
+    return json.dumps(value, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+
+
+def inspect_summary(spans: list[SpanRecord], group_by: str | None = None) -> dict:
+    result = summarize(spans)
+    if group_by is None:
+        return result
+    groups: dict[str, list[SpanRecord]] = {}
+    for span in spans:
+        groups.setdefault(_group_key(span, group_by), []).append(span)
+    result["group_by"] = group_by
+    result["groups"] = [
+        {"metadata": json.loads(key), "counts": summarize_counts(groups[key])}
+        for key in sorted(groups)
+    ]
+    return result
 
 
 def compare_counts(before: dict, after: dict) -> dict:
@@ -178,7 +233,11 @@ def evaluate(
     return {"passed": not failures, "failures": failures, "summary": summary, "limits": limits}
 
 
-def timeline_html(spans: list[SpanRecord], *, hide_identifiers: bool = False) -> str:
+def timeline_html(
+    spans: list[SpanRecord], *, hide_identifiers: bool = False, group_by: str | None = None
+) -> str:
+    if hide_identifiers and group_by is not None:
+        raise ValueError("group labels cannot be combined with hidden identifiers")
     summary = summarize(spans)
     ids = {s.span_id for s in spans}
     children = {}
@@ -198,6 +257,8 @@ def timeline_html(spans: list[SpanRecord], *, hide_identifiers: bool = False) ->
         offset = 100 * (span.start_ns - start) / duration
         width = max(0.15, 100 * (span.end_ns - span.start_ns) / duration)
         label = f"Span {index}" if hide_identifiers else html.escape(span.name)
+        if group_by is not None:
+            label += "<small>" + html.escape(_group_key(span, group_by)) + "</small>"
         missing = "missing parent" if span.parent_id and span.parent_id not in ids else ""
         details = " · ".join(
             value

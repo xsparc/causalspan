@@ -38,9 +38,6 @@ class Replay:
                 current = parents[current]
             clear_ancestors.update(chain)
         chronological = sorted(self.calls, key=lambda s: s.start_ns)
-        for left, right in zip(chronological, chronological[1:], strict=False):
-            if right.start_ns < left.end_ns:
-                raise ReplayError("overlapping tool calls require explicit ordering support")
         sequences = [s.attributes.get("causalspan.tool.sequence") for s in self.calls]
         if any(value is not None for value in sequences):
             if any(type(value) is not int or value < 0 for value in sequences) or len(
@@ -52,6 +49,12 @@ class Replay:
             if len({s.start_ns for s in self.calls}) != len(self.calls):
                 raise ReplayError("ambiguous tool order: tied timestamps need ordering metadata")
             self.calls = chronological
+        # Resolve tied start times before checking intervals. Export order (or
+        # span-ID order) can put a later, longer call ahead of a zero-duration
+        # predecessor on coarse clocks, falsely making them overlap.
+        for left, right in zip(self.calls, self.calls[1:], strict=False):
+            if right.start_ns < left.end_ns:
+                raise ReplayError("overlapping tool calls require explicit ordering support")
         self._position = 0
 
     def call(self, name: str, arguments: dict):

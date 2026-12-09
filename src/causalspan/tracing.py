@@ -154,17 +154,27 @@ class AgentTracer:
         except (ValueError, TypeError, RecursionError):
             span.set_attribute("causalspan.capture.omitted", True)
 
-    def call_tool(self, name: str, function, arguments: dict) -> Any:
-        """Call a synchronous tool once. Capture JSON payloads only when opted in.
-
-        Unlike Replay.call(), this method intentionally executes the supplied tool.
-        """
+    @contextmanager
+    def _tool_call(self, name: str, arguments: dict):
         if not isinstance(arguments, dict):
             raise ValueError("tool arguments must be an object")
         with self.tool(name) as span:
             if self.capture_payloads:
                 self._capture(span, "gen_ai.tool.call.arguments", arguments)
+            yield span
+
+    def call_tool(self, name: str, function, arguments: dict) -> Any:
+        """Execute one synchronous tool. Payload capture requires explicit opt-in."""
+        with self._tool_call(name, arguments) as span:
             result = function(**arguments)
+            if self.capture_payloads:
+                self._capture(span, "gen_ai.tool.call.result", result)
+            return result
+
+    async def call_tool_async(self, name: str, function, arguments: dict) -> Any:
+        """Await one tool within its span. Exceptions and cancellation propagate."""
+        with self._tool_call(name, arguments) as span:
+            result = await function(**arguments)
             if self.capture_payloads:
                 self._capture(span, "gen_ai.tool.call.result", result)
             return result

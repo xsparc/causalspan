@@ -31,6 +31,10 @@ need distinct start times. It has
 no live-tool fallback. It is an explicit test double, not deterministic replay of
 an entire model or distributed application.
 
+Interval overlap checks run after resolving explicit sequence order. Two calls
+may share a start timestamp while only the later call has a measurable duration;
+sorting by span ID first would incorrectly reject this sequential recording.
+
 Each local exporter serializes writes within one process. Concurrent processes
 must use separate files. Input loading is size-bounded and validates required span
 fields, IDs, timestamps, duplicate spans, and parent cycles. Missing parents are
@@ -51,3 +55,18 @@ scope for this slice.
 
 Implemented `docs/architecture/decisions/0002-otlp-compatibility.md`. Workflow: `docs/otlp-compatibility.md`.
 Evidence: `docs/governance/otlp-compatibility-validation.md`. Next five tasks: `docs/next-milestone.md`.
+
+## CS-006: Event link groups (2026-12-06)
+
+Decision: `docs/architecture/decisions/0003-event-link-groups.md`. Usage and limitations: `docs/event-link-groups.md`.
+Evidence: `docs/governance/event-link-groups-validation.md`. Next five planned tasks: `docs/next-milestone.md`.
+
+## Version counts reports and inspect event/link counts
+
+Add `inspect --counts-only --counts-version 1`, `counts-schema`, and `counts-check`. The closed v1 envelope contains the unchanged nine counters and the fixed observed-counts interpretation. Compare legacy, versioned or mixed reports with the existing delta output. Add separate `inspect --evidence-counts` output for event/link entries and their nested dropped-attribute totals.
+
+See `docs/architecture/decisions/0004-versioned-counts.md` for the evidence boundary.
+
+## Record awaited tool calls
+
+`await tracer.call_tool_async(name, function, arguments)` keeps the tool span open until the awaitable returns, raises, or is cancelled. It uses the same payload redaction, sequence numbering, and overlap tracking as `call_tool`. With capture enabled, sequential successful calls and recorded failures can be replayed offline. Overlapping calls remain ambiguous for ordered replay.

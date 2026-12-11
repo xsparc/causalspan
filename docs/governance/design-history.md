@@ -1,5 +1,10 @@
 # Design history
 
+## 2026-12-09: Reconcile counts gates and replay ordering
+
+Draft #15 now includes the merged v1 counts contract and resolves the Windows
+coarse-clock replay regression. [Validation and limits](counts-gate-reconciliation.md).
+
 ## CS-002: Otlp compatibility (2026-11-18)
 
 Implemented `docs/architecture/decisions/0002-otlp-compatibility.md`. Workflow: `docs/otlp-compatibility.md`.

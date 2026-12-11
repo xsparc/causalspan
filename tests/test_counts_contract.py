@@ -32,6 +32,8 @@ def test_legacy_versioned_and_mixed_reports_keep_comparison(tmp_path, capsys):
     for left, right in ((before, before), (before, after), (after, before), (after, after)):
         assert main(["compare-counts", str(left), str(right)]) == 0
         assert json.loads(capsys.readouterr().out) == {"delta": dict.fromkeys(legacy, 0)}
+        assert main(["gate-counts", str(left), str(right), "--max-token-increase", "0"]) == 0
+        assert json.loads(capsys.readouterr().out)["delta"] == {"total_tokens": 0}
     assert main(["counts-check", str(after)]) == 0
     assert json.loads(capsys.readouterr().out) == {
         "schema_version": 1,

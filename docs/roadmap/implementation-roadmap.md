@@ -21,6 +21,10 @@ resolution. Reject ambiguous external recordings. Acceptance: deterministic tied
 timestamp, nested-parent, concurrent-sibling, and invalid-metadata regressions pass,
 followed by the four-platform/version CI matrix. Merge remains a maintainer action.
 
+The [counts-gate reconciliation](../governance/counts-gate-reconciliation.md)
+adds tied starts with unequal end times and integrates the outstanding saved
+counts gates with the v1 envelope.
+
 ## Future slices
 
 - CS-002 external OTLP compatibility is implemented below; further semantic-convention migrations remain proposed.

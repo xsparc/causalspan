@@ -31,10 +31,20 @@ need distinct start times. It has
 no live-tool fallback. It is an explicit test double, not deterministic replay of
 an entire model or distributed application.
 
+Interval overlap checks run after resolving explicit sequence order. Two calls
+may share a start timestamp while only the later call has a measurable duration;
+sorting by span ID first would incorrectly reject this sequential recording.
+
 Each local exporter serializes writes within one process. Concurrent processes
 must use separate files. Input loading is size-bounded and validates required span
 fields, IDs, timestamps, duplicate spans, and parent cycles. Missing parents are
 shown as incomplete roots. HTML is escaped and has no scripts or remote assets.
+
+Counts-only reports can be compared or gated without original traces. The gate
+uses the same bounded local report reader, rejects impossible span counters, and
+returns only selected numeric deltas and fixed failure codes in a versioned
+result. Token limits require no recorded missing model usage on either run.
+Zero observed drops or missing usage does not prove trace completeness.
 
 Future integrations may attach the exporter to existing SDK providers. Automatic
 framework instrumentation, OTLP ingestion servers, distributed MCP/A2A adapters,

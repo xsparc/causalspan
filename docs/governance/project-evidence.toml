@@ -190,3 +190,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-08-portfolio-milestones"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["tests/test_async_tools.py"]
+
+[[work_items]]
+id = "CS-COUNTS-GATE-RECONCILIATION"
+title = "Reconcile saved counts gates and coarse-clock replay"
+status = "verified"
+requirement_ids = ["REQ-001", "REQ-CS-007"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-09-complete-portfolio-sweep"
+acceptance_refs = ["docs/governance/counts-gate-reconciliation.md"]
+evidence_refs = ["tests/test_cli.py", "tests/test_counts_contract.py", "tests/test_replay.py", "docs/governance/counts-gate-reconciliation.md"]

@@ -13,14 +13,25 @@ from .demo import create_demo
 from .reader import MAX_FILE_BYTES, load_traces, select_trace
 from .replay import Replay
 from .report import (
+    _MAX_GATE_LIMIT,
     compare,
     compare_counts,
     evaluate,
+    gate_counts,
     inspect_summary,
     summarize_counts,
     summarize_evidence_counts,
     timeline_html,
 )
+
+
+def _gate_limit(value: str) -> int:
+    # Bound and validate before converting; argparse prints our fixed type error.
+    if len(value) <= 19 and value.isascii() and value.isdecimal():
+        limit = int(value)
+        if limit <= _MAX_GATE_LIMIT:
+            return limit
+    raise argparse.ArgumentTypeError("expected a nonnegative decimal integer up to 2^63-1")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -72,6 +83,15 @@ def _parser() -> argparse.ArgumentParser:
     )
     counts.add_argument("before", type=Path)
     counts.add_argument("after", type=Path)
+    gate = commands.add_parser(
+        "gate-counts", help="apply explicit limits to two local counts-only JSON reports"
+    )
+    gate.add_argument("before", type=Path)
+    gate.add_argument("after", type=Path)
+    gate.add_argument("--max-token-increase", type=_gate_limit)
+    gate.add_argument("--max-error-increase", type=_gate_limit)
+    gate.add_argument("--max-retry-increase", type=_gate_limit)
+    gate.add_argument("--require-no-drops", action="store_true")
     commands.add_parser("counts-schema", help="print the versioned counts envelope schema")
     counts_check = commands.add_parser("counts-check", help="validate a saved v1 counts envelope")
     counts_check.add_argument("path", type=Path)
@@ -157,20 +177,39 @@ def main(argv=None) -> int:
             }
         elif args.command == "demo":
             result = create_demo(args.output_dir)
-        elif args.command == "compare-counts":
+        elif args.command in {"compare-counts", "gate-counts"}:
+            if args.command == "gate-counts" and (
+                args.max_token_increase is None
+                and args.max_error_increase is None
+                and args.max_retry_increase is None
+                and not args.require_no_drops
+            ):
+                print(
+                    "causalspan: gate-counts requires at least one explicit check", file=sys.stderr
+                )
+                return 2
             try:
                 records = [_counts_report(args.before), _counts_report(args.after)]
-                result = compare_counts(
-                    *[
-                        validate_counts_report(record)
-                        if isinstance(record, dict) and "schema_version" in record
-                        else record
-                        for record in records
-                    ]
-                )
+                before, after = [
+                    validate_counts_report(record)
+                    if isinstance(record, dict) and "schema_version" in record
+                    else record
+                    for record in records
+                ]
+                if args.command == "compare-counts":
+                    result = compare_counts(before, after)
+                else:
+                    result = gate_counts(
+                        before,
+                        after,
+                        max_token_increase=args.max_token_increase,
+                        max_error_increase=args.max_error_increase,
+                        max_retry_increase=args.max_retry_increase,
+                        require_no_drops=args.require_no_drops,
+                    )
             except (OSError, ValueError, TypeError, RecursionError):
                 print(
-                    "causalspan: compare-counts requires two readable, unchanged "
+                    f"causalspan: {args.command} requires two readable, unchanged "
                     "local regular files containing valid UTF-8 counts-only JSON",
                     file=sys.stderr,
                 )
@@ -224,7 +263,7 @@ def main(argv=None) -> int:
                         )
                     result = {"written": True}
         print(json.dumps(result, indent=2, allow_nan=False))
-        return 1 if args.command == "evaluate" and not result["passed"] else 0
+        return 1 if args.command in {"evaluate", "gate-counts"} and not result["passed"] else 0
     except OSError:
         print(
             "causalspan: file access failed; check paths, permissions, and existing outputs",

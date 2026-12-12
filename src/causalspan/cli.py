@@ -23,6 +23,7 @@ from .report import (
     summarize_evidence_counts,
     timeline_html,
 )
+from .self_time import self_time
 
 
 def _gate_limit(value: str) -> int:
@@ -73,6 +74,9 @@ def _parser() -> argparse.ArgumentParser:
             child.add_argument(
                 "--calls", type=Path, required=True, help="JSON array of {name, arguments} calls"
             )
+    timing = commands.add_parser("self-time", help="rank spans by time outside direct children")
+    timing.add_argument("trace_file", type=Path)
+    timing.add_argument("--trace-id")
     diff = commands.add_parser("compare")
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
@@ -242,7 +246,9 @@ def main(argv=None) -> int:
                 }
             else:
                 spans = select_trace(spans, args.trace_id)
-                if args.command == "inspect":
+                if args.command == "self-time":
+                    result = self_time(spans)
+                elif args.command == "inspect":
                     result = inspect_summary(spans, args.group_by)
                 elif args.command == "evaluate":
                     result = evaluate(

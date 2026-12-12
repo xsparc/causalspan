@@ -188,3 +188,13 @@ async def record(path):
     with AgentTracer(path, capture_payloads=True) as tracer, tracer.agent("search"):
         return await tracer.call_tool_async("lookup", lookup, {"key": "demo"})
 ```
+
+## Rank spans by observed self time
+
+`causalspan self-time traces/run.jsonl --trace-id TRACE_ID` ranks a single
+trace by nanoseconds outside the union of immediate child intervals.
+Overlapping calls count once. Children extending outside their parent are
+clipped and counted. Missing parents are reported separately. Equal times sort
+by span ID. Omit the ID for a single trace. Results include span IDs but omit
+names and attributes. This measures observed wall time, not CPU use or causal
+critical path. Missing instrumentation and clock skew affect attribution.

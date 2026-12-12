@@ -56,3 +56,9 @@ Design: `docs/architecture/decisions/0004-versioned-counts.md`. Evidence: `docs/
 ## Record awaited tool calls
 
 `await tracer.call_tool_async(name, function, arguments)` keeps the tool span open until the awaitable returns, raises, or is cancelled. See [verification](../../tests/test_async_tools.py).
+
+## Offline self-time attribution
+
+A single selected trace uses sorted, parent-clipped direct-child intervals
+to avoid double counting concurrent operations. See the CLI example in the
+README and overlap, orphan and clock-skew cases in `tests/test_self_time.py`.

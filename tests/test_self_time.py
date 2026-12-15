@@ -57,3 +57,30 @@ def test_cli_selects_one_trace_and_excludes_names(tmp_path, capsys):
     output = capsys.readouterr().out
     assert "private" not in output
     assert json.loads(output)["spans"][0]["self_ns"] == 7
+
+
+def test_tool_busy_time_matches_covered_parent_time(tmp_path, capsys):
+    path = tmp_path / "trace.json"
+    spans = []
+    for i, (start, end) in enumerate([(0, 20), (1, 9), (5, 12), (12, 13)], 1):
+        record = {
+            "traceId": "a" * 32,
+            "spanId": str(i) * 16,
+            "name": "private",
+            "startTimeUnixNano": str(start + 1),
+            "endTimeUnixNano": str(end + 1),
+        }
+        if i > 1:
+            record["parentSpanId"] = "1" * 16
+            record["attributes"] = [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "execute_tool"}}
+            ]
+        spans.append(record)
+    path.write_text(json.dumps({"resourceSpans": [{"scopeSpans": [{"spans": spans}]}]}))
+    assert main(["tool-concurrency", str(path)]) == 0
+    busy = json.loads(capsys.readouterr().out)["busy_ns"]
+    assert main(["self-time", str(path)]) == 0
+    rows = json.loads(capsys.readouterr().out)["spans"]
+    parent = next(row for row in rows if row["span_id"] == "1" * 16)
+    assert parent["child_covered_ns"] == busy == 12
+    assert parent["self_ns"] == 8

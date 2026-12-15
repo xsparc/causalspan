@@ -189,6 +189,18 @@ async def record(path):
         return await tracer.call_tool_async("lookup", lookup, {"key": "demo"})
 ```
 
+## Measuring overlapping tool calls
+
+Run `causalspan tool-concurrency traces/demo/baseline.otlp.jsonl`. Pass
+`--trace-id` when the file contains multiple runs. The report measures elapsed
+nanoseconds at each active call count between the first and last tool endpoints.
+Only spans with `gen_ai.operation.name=execute_tool` count. Calls ending when
+another starts do not overlap. A zero-duration call adds no active time.
+`busy_ns` counts time with any active call and `overlap_ns` counts time with
+at least two. For calls spanning [0, 8) and [5, 10), those values are 10 and 3.
+The report omits labels and IDs. Nested instrumentation and clock skew can affect
+observed overlap. It cannot establish CPU parallelism.
+
 ## Rank spans by observed self time
 
 `causalspan self-time traces/run.jsonl --trace-id TRACE_ID` ranks a single

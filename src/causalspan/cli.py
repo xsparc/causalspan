@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from ._files import open_private
+from .concurrency import tool_concurrency
 from .counts_report import counts_envelope, counts_schema, validate_counts_report
 from .demo import create_demo
 from .reader import MAX_FILE_BYTES, load_traces, select_trace
@@ -74,6 +75,11 @@ def _parser() -> argparse.ArgumentParser:
             child.add_argument(
                 "--calls", type=Path, required=True, help="JSON array of {name, arguments} calls"
             )
+    concurrency = commands.add_parser(
+        "tool-concurrency", help="measure time at each observed tool concurrency level"
+    )
+    concurrency.add_argument("trace_file", type=Path)
+    concurrency.add_argument("--trace-id")
     timing = commands.add_parser("self-time", help="rank spans by time outside direct children")
     timing.add_argument("trace_file", type=Path)
     timing.add_argument("--trace-id")
@@ -218,6 +224,8 @@ def main(argv=None) -> int:
                     file=sys.stderr,
                 )
                 return 2
+        elif args.command == "tool-concurrency":
+            result = tool_concurrency(select_trace(load_traces(args.trace_file), args.trace_id))
         elif args.command == "compare":
             result = compare(
                 select_trace(load_traces(args.before), args.before_trace_id),

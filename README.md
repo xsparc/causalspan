@@ -200,3 +200,13 @@ another starts do not overlap. A zero-duration call adds no active time.
 at least two. For calls spanning [0, 8) and [5, 10), those values are 10 and 3.
 The report omits labels and IDs. Nested instrumentation and clock skew can affect
 observed overlap. It cannot establish CPU parallelism.
+
+## Rank spans by observed self time
+
+`causalspan self-time traces/run.jsonl --trace-id TRACE_ID` ranks a single
+trace by nanoseconds outside the union of immediate child intervals.
+Overlapping calls count once. Children extending outside their parent are
+clipped and counted. Missing parents are reported separately. Equal times sort
+by span ID. Omit the ID for a single trace. Results include span IDs but omit
+names and attributes. This measures observed wall time, not CPU use or causal
+critical path. Missing instrumentation and clock skew affect attribution.

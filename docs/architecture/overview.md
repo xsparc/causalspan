@@ -70,3 +70,9 @@ See `docs/architecture/decisions/0004-versioned-counts.md` for the evidence boun
 ## Record awaited tool calls
 
 `await tracer.call_tool_async(name, function, arguments)` keeps the tool span open until the awaitable returns, raises, or is cancelled. It uses the same payload redaction, sequence numbering, and overlap tracking as `call_tool`. With capture enabled, sequential successful calls and recorded failures can be replayed offline. Overlapping calls remain ambiguous for ordered replay.
+
+## Offline self-time attribution
+
+A single selected trace uses sorted, parent-clipped direct-child intervals
+to avoid double counting concurrent operations. See the CLI example in the
+README and overlap, orphan and clock-skew cases in `tests/test_self_time.py`.

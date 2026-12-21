@@ -62,3 +62,9 @@ Design: `docs/architecture/decisions/0004-versioned-counts.md`. Evidence: `docs/
 A single selected trace uses sorted, parent-clipped direct-child intervals
 to avoid double counting concurrent operations. See the CLI example in the
 README and overlap, orphan and clock-skew cases in `tests/test_self_time.py`.
+
+## Offline tool capacity projection
+
+Compare fixed-arrival schedules using synthetic overlap and equal-time fixtures.
+The 21 December review checked the local evidence links across seven requirements
+and added the projection tests to the trace workflow. No exporter change.

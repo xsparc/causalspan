@@ -76,3 +76,8 @@ See `docs/architecture/decisions/0004-versioned-counts.md` for the evidence boun
 A single selected trace uses sorted, parent-clipped direct-child intervals
 to avoid double counting concurrent operations. See the CLI example in the
 README and overlap, orphan and clock-skew cases in `tests/test_self_time.py`.
+
+The optional queue projection schedules positive-duration tool calls by start
+time then duration. Each takes the earliest free slot. A heap stores at most
+one finish per observed call, regardless of supplied capacity. No calls are
+executed and neither span identifiers nor absolute timestamps are emitted.

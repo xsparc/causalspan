@@ -1,6 +1,7 @@
 """Observed tool overlap in one selected trace, without names or identifiers."""
 
 from collections import Counter
+from heapq import heappop, heappush
 
 from .reader import SpanRecord
 
@@ -31,4 +32,33 @@ def tool_concurrency(spans: list[SpanRecord]) -> dict:
         "time_by_active_count": [
             {"active": level, "duration_ns": durations[level]} for level in sorted(durations)
         ],
+    }
+
+
+def project_queue(spans: list[SpanRecord], slots: int) -> dict[str, int]:
+    """Replay fixed arrivals and observed service times through a shared FIFO."""
+    if type(slots) is not int or slots < 1:
+        raise ValueError("positive slot count required")
+    # Break equal arrival times by observed duration, independent of file order.
+    calls = sorted(
+        (s.start_ns, s.end_ns - s.start_ns)
+        for s in spans
+        if s.attributes.get("gen_ai.operation.name") == "execute_tool" and s.end_ns > s.start_ns
+    )
+    ends: list[int] = []
+    delayed = total = longest = latest = 0
+    for arrival, duration in calls:
+        start = max(arrival, heappop(ends)) if len(ends) == slots else arrival
+        wait = start - arrival
+        delayed += int(wait > 0)
+        total += wait
+        longest = max(longest, wait)
+        latest = max(latest, arrival + duration)
+        heappush(ends, start + duration)
+    return {
+        "slots": slots,
+        "delayed_calls": delayed,
+        "total_wait_ns": total,
+        "max_wait_ns": longest,
+        "finish_delay_ns": max(ends, default=0) - latest,
     }

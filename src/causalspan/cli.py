@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from ._files import open_private
-from .concurrency import tool_concurrency
+from .concurrency import project_queue, tool_concurrency
 from .counts_report import counts_envelope, counts_schema, validate_counts_report
 from .demo import create_demo
 from .reader import MAX_FILE_BYTES, load_traces, select_trace
@@ -80,6 +80,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     concurrency.add_argument("trace_file", type=Path)
     concurrency.add_argument("--trace-id")
+    concurrency.add_argument(
+        "--slots", type=_gate_limit, help="project FIFO waits with a positive tool capacity"
+    )
     timing = commands.add_parser("self-time", help="rank spans by time outside direct children")
     timing.add_argument("trace_file", type=Path)
     timing.add_argument("--trace-id")
@@ -225,7 +228,10 @@ def main(argv=None) -> int:
                 )
                 return 2
         elif args.command == "tool-concurrency":
-            result = tool_concurrency(select_trace(load_traces(args.trace_file), args.trace_id))
+            spans = select_trace(load_traces(args.trace_file), args.trace_id)
+            result = tool_concurrency(spans)
+            if args.slots is not None:
+                result["queue_projection"] = project_queue(spans, args.slots)
         elif args.command == "compare":
             result = compare(
                 select_trace(load_traces(args.before), args.before_trace_id),

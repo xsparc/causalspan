@@ -37,3 +37,12 @@ scope. No provider, collector, MCP/A2A transport or live tool is called.
 ## Alternatives and acceptance
 
 Reuse existing validators and keep interpretation explicit rather than silently inferring trust or executing workloads. Acceptance: `tests/test_otlp_compatibility.py`, `tests/fixtures/external-otlp.json`. Synthetic fixtures, malformed input, bounded work and byte preservation are required.
+
+## Review on 21 December 2026
+
+The [OTLP JSON rules](https://opentelemetry.io/docs/specs/otlp/) still use
+hex IDs, ignore unknown fields and accept numeric or decimal string timestamps.
+The [ProtoJSON guidance](https://protobuf.dev/programming-guides/json/) discusses
+duplicate key handling. Keep the stricter local duplicate-key rule for evidence.
+Tool queue projections consume already validated integer span times and do
+not change the reader contract.

@@ -6,8 +6,8 @@ source_priority = ["docs/architecture/overview.md", "docs/roadmap/implementation
 dhf_is_authoritative = false
 
 [review]
-last_reviewed = "2026-11-17"
-review_due = "2026-12-17"
+last_reviewed = "2026-12-21"
+review_due = "2027-01-20"
 
 [[objectives]]
 id = "OBJ-001"
@@ -91,8 +91,8 @@ id = "RD-OTLP-COMPATIBILITY"
 disposition = "adopted"
 source_urls = ["https://opentelemetry.io/docs/specs/otlp/", "https://protobuf.dev/programming-guides/json/"]
 observed_on = "2026-11-18"
-reviewed_on = "2026-11-18"
-review_due = "2026-12-18"
+reviewed_on = "2026-12-21"
+review_due = "2027-01-20"
 decision_ref = "docs/architecture/decisions/0002-otlp-compatibility.md"
 
 [[requirements]]
@@ -210,3 +210,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-12-portfolio-sweep"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["tests/test_self_time.py", "src/causalspan/self_time.py"]
+
+[[work_items]]
+id = "CS-QUEUE"
+title = "Estimate waiting under bounded tool capacity"
+status = "in-progress"
+requirement_ids = ["REQ-001"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-21-portfolio-sweep"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["src/causalspan/concurrency.py", "tests/test_concurrency.py"]

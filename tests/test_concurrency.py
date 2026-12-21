@@ -1,7 +1,7 @@
 import json
 
 from causalspan.cli import main
-from causalspan.concurrency import tool_concurrency
+from causalspan.concurrency import project_queue, tool_concurrency
 from causalspan.reader import SpanRecord
 
 
@@ -57,3 +57,32 @@ def test_trace_selection_and_private_output(tmp_path, capsys):
         output = capsys.readouterr().out
         assert json.loads(output)["busy_ns"] == busy
         assert "private" not in output and str(i) * 16 not in output
+
+    assert main([*args, "--trace-id", "1" * 32, "--slots", "2"]) == 0
+    output = capsys.readouterr().out
+    assert json.loads(output)["queue_projection"]["delayed_calls"] == 0
+    assert "private" not in output and "1" * 16 not in output
+    assert main([*args, "--trace-id", "1" * 32, "--slots", "0"]) == 2
+    assert not capsys.readouterr().out
+
+
+def test_capacity_projection_has_stable_ties_and_no_phantom_jobs():
+    calls = [
+        SpanRecord(
+            "t", str(i), None, "private", a, b, {"gen_ai.operation.name": "execute_tool"}, 0, (), 0
+        )
+        for i, (a, b) in enumerate([(0, 9), (0, 3), (2, 4), (4, 7), (1, 1)])
+    ]
+    assert project_queue(calls, 2) == {
+        "slots": 2,
+        "delayed_calls": 2,
+        "total_wait_ns": 2,
+        "max_wait_ns": 1,
+        "finish_delay_ns": 0,
+    }
+    serial = project_queue(calls, 1)
+    assert serial == project_queue(calls[::-1], 1)
+    assert serial["total_wait_ns"] == 3 + 10 + 10
+    assert serial["finish_delay_ns"] == 8
+    assert project_queue(calls, 2**63 - 1)["delayed_calls"] == 0
+    assert project_queue([], 2)["finish_delay_ns"] == 0

@@ -210,3 +210,13 @@ clipped and counted. Missing parents are reported separately. Equal times sort
 by span ID. Omit the ID for a single trace. Results include span IDs but omit
 names and attributes. This measures observed wall time, not CPU use or causal
 critical path. Missing instrumentation and clock skew affect attribution.
+
+## Estimate tool queueing
+
+Compare `causalspan tool-concurrency traces/demo/baseline.otlp.jsonl --slots 2`
+with a one-slot run. The optional queue_projection estimates delayed calls,
+aggregate and maximum wait and the delay of the last completion in nanoseconds.
+It treats measured durations as fixed service times and arrivals as independent.
+Equal arrivals use shortest duration first. Zero-duration calls take no slot.
+A long parallel call may hide waits in the final completion time. This model
+cannot predict causal dependencies, retries or server backpressure.

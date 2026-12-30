@@ -220,3 +220,11 @@ It treats measured durations as fixed service times and arrivals as independent.
 Equal arrivals use shortest duration first. Zero-duration calls take no slot.
 A long parallel call may hide waits in the final completion time. This model
 cannot predict causal dependencies, retries or server backpressure.
+
+### Sizing a tool queue from a trace
+
+Run `causalspan tool-concurrency trace.json --max-wait-ns 1000000` to find
+the smallest positive slot count where every projected wait is at most
+one millisecond. Use either this bound or `--slots`. The minimum for an
+empty trace is one. Arrivals and service durations stay fixed, so the
+result applies only to the selected trace and cannot predict future load.

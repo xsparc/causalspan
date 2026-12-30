@@ -62,3 +62,19 @@ def project_queue(spans: list[SpanRecord], slots: int) -> dict[str, int]:
         "max_wait_ns": longest,
         "finish_delay_ns": max(ends, default=0) - latest,
     }
+
+
+def minimum_slots(spans: list[SpanRecord], max_wait_ns: int) -> dict[str, int]:
+    """Smallest positive capacity meeting a per-call wait bound for this trace."""
+    if type(max_wait_ns) is not int or max_wait_ns < 0:
+        raise ValueError("nonnegative wait bound required")
+    low, high = 1, max(1, tool_concurrency(spans)["peak_active"])
+    # With fixed FIFO ties, extra slots cannot delay a start: by induction
+    # each earlier call finishes no later, and fewer finishes are required.
+    while low < high:
+        mid = (low + high) // 2
+        if project_queue(spans, mid)["max_wait_ns"] <= max_wait_ns:
+            high = mid
+        else:
+            low = mid + 1
+    return project_queue(spans, low)

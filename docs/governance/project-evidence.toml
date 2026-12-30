@@ -220,3 +220,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-21-portfolio-sweep"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["src/causalspan/concurrency.py", "tests/test_concurrency.py"]
+
+[[work_items]]
+id = "CS-WAIT-BOUND"
+title = "Size tool concurrency for a per-call waiting limit"
+status = "in-progress"
+requirement_ids = ["REQ-001"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-30-portfolio-sweep"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["src/causalspan/concurrency.py", "src/causalspan/cli.py", "tests/test_concurrency.py"]

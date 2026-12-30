@@ -81,3 +81,8 @@ The optional queue projection schedules positive-duration tool calls by start
 time then duration. Each takes the earliest free slot. A heap stores at most
 one finish per observed call, regardless of supplied capacity. No calls are
 executed and neither span identifiers nor absolute timestamps are emitted.
+
+Minimum-capacity search uses fixed FIFO tie order. Binary search runs
+between one and the observed peak (at least one). More slots can only
+advance starts under this model. Only aggregate durations and counts leave
+the trace reader. No scheduling action or exporter change occurs.
